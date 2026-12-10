@@ -1,0 +1,13 @@
+lan/server_data/
+**/server_data/
+**/.venv/
+**/__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite-*
+*.key
+*.pem
+*.crt
+*.log
+.DS_Store
+Thumbs.db
