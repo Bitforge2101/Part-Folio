@@ -1,0 +1,27 @@
+name: Package Part Folio release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Package LAN application
+        run: |
+          cd lan
+          zip -r ../Part-Folio-LAN.zip Part_Folio_LAN.html server.py login.html requirements.txt Start_Windows.cmd Start_Linux_Mac.sh READ_ME_FIRST.txt
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" standalone/Part-Folio.html Part-Folio-LAN.zip --title "Part Folio ${GITHUB_REF_NAME}" --generate-notes
