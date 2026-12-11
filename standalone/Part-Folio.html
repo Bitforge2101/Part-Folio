@@ -151,7 +151,25 @@ function setupMenu(){
  dlg.addEventListener('close',()=>logo.focus());el('sbClose').onclick=()=>dlg.close();
  function panel(title,...paragraphs){toggle(false);el('sbTitle').textContent=title;body.replaceChildren(...paragraphs.map(t=>element('p',t)));el('sbNav').hidden=true;dlg.showModal()}
  el('sbAbout').onclick=()=>panel('About Part Folio','Part Folio is developed by Surendar. Use it to manage project BOMs, import Excel or CSV files, track component stock, and deduct parts when you populate boards.','Thank you for your support!');
- el('sbUpdate').onclick=()=>panel('Check for updates','Update checking will be enabled in the final build.');
+ const installedVersion='1.0.1';
+ el('sbUpdate').onclick=async()=>{
+  panel('Check for updates','Installed version '+installedVersion);
+  const status=element('p','Checking GitHub…'),link=element('a','Open releases');
+  const releases='https://github.com/Bitforge2101/Part-Folio/releases';
+  link.href=releases;link.target='_blank';link.rel='noopener noreferrer';body.append(status,link);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  try{
+   const response=await fetch('https://api.github.com/repos/Bitforge2101/Part-Folio/releases/latest',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal});
+   if(!response.ok)throw Error('GitHub returned HTTP '+response.status);
+   const release=await response.json(),match=/^v(\d+)\.(\d+)\.(\d+)$/.exec(release.tag_name);
+   if(!match)throw Error('Unrecognized release version');
+   const current=installedVersion.split('.').map(Number),latest=match.slice(1).map(Number);
+   const index=latest.findIndex((n,i)=>n!==current[i]);
+   if(index===-1||latest[index]<current[index]){status.textContent='No newer release available. Latest published: '+release.tag_name;return}
+   const asset='Part-Folio.html';status.textContent='Update available: '+release.tag_name+'. Replace your current HTML file at the same path, then reopen it.';
+   if(release.assets.some(a=>a.name===asset)){link.href=releases+'/download/'+release.tag_name+'/'+asset;link.textContent='Download '+asset}
+  }catch(error){status.textContent='Could not check GitHub. Open releases to check manually.'}finally{clearTimeout(timeout)}
+ };
  const pages=[["Inventory and projects", "Inventory shows component lines across projects and standalone stock. Use the project selector to open a board BOM. Project actions lets you create, import or delete a project."], ["Import a BOM", "Choose Project actions → Import BOM. Open a CSV or XLSX, select its worksheet and header row, map the columns, and save. Per board is the quantity used in one board."], ["Receive stock", "Choose Update Inventory for a delivery. Select Inventory or a project, map part number and received quantity, then save. Each upload adds the received quantities to shared stock. New part numbers are added."], ["Plan a build", "New projects start at 0 planned boards. At 0, Required, From inventory and To order are all zero. Can build now still shows how many complete boards the available stock supports. Increase Planned boards to calculate demand and shortages."], ["Record completed boards", "Choose Record boards built and enter the quantity actually assembled. Saving deducts stock across BOMs that share the part number and increases the project’s built count. Editing a plan alone does not consume stock."], ["Stock warnings and categories", "In Settings → Edit categories, add or delete a component category. Open Low-stock thresholds to set its percentage, then Save settings. Removing a category keeps its parts under Uncategorized. Amber means the balance after the plan reaches the reserve. Red means more parts are needed."], ["Arrange the register", "In Settings → Columns & exports, choose Inventory or Individual project view. Show or hide columns, enable wrapping, set widths, and hold and drag a handle to change column order. You can also drag header edges to resize. Save settings to apply."], ["Export or order parts", "Export saves the register as CSV or Excel. Export order saves only the missing quantities for a project. Configure export columns in Settings. Excel preserves availability colours. Use a row’s Order now menu to search a supplier by part number."], ["Storage, appearance and reset", "The logo menu contains Dark mode, Help and Reset. Part Folio saves changes in this browser. To retain access after replacing the HTML file, use the same browser and file path. Confirming Erase all data clears saved projects, stock, build counts and settings."]];
  el('sbHelp').onclick=()=>{panel('Help');let i=0;function page(){el('sbTitle').textContent=pages[i][0];body.textContent=pages[i][1];el('sbCount').textContent=(i+1)+' / '+pages.length;el('sbPrev').disabled=i===0;el('sbNext').disabled=i===pages.length-1}el('sbPrev').onclick=()=>{i--;page()};el('sbNext').onclick=()=>{i++;page()};el('sbNav').hidden=false;page()};
  const dark=el('darkMode');dark.checked=root.classList.contains('dark');
